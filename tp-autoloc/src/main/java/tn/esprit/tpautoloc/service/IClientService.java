@@ -1,17 +1,17 @@
 package tn.esprit.tpautoloc.service;
 
 import java.util.List;
-import tn.esprit.tpautoloc.domain.Client;
+import tn.esprit.tpautoloc.web.dto.ClientDTO;
 
 public interface IClientService {
 
-    Client create(Client client);          // refuse un id non null
+    ClientDTO create(ClientDTO dto);           // refuse un id non null
 
-    Client findById(Long id);              // ResourceNotFoundException si absent
+    ClientDTO findById(Long id);               // ResourceNotFoundException si absent
 
-    List<Client> findAll();
+    List<ClientDTO> findAll();
 
-    Client update(Long id, Client client); // charge l'existant, recopie, save
+    ClientDTO update(Long id, ClientDTO dto);  // charge l'existant, recopie, save
 
-    void deleteById(Long id);              // ResourceNotFoundException si absent
+    void deleteById(Long id);                  // ResourceNotFoundException si absent
 }

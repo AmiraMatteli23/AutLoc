@@ -1,13 +1,17 @@
 package tn.esprit.tpautoloc.service;
 
-import tn.esprit.tpautoloc.domain.Contrat;
-
 import java.util.List;
+import tn.esprit.tpautoloc.web.dto.ContratDTO;
 
 public interface IContratService {
-    Contrat create(Contrat contrat);
-    Contrat findById(Long id);
-    List<Contrat> findAll();
-    Contrat update(Long id, Contrat contrat);
-    void deleteById(Long id);
+
+    ContratDTO create(ContratDTO dto);           // refuse un id non null
+
+    ContratDTO findById(Long id);                // ResourceNotFoundException si absent
+
+    List<ContratDTO> findAll();
+
+    ContratDTO update(Long id, ContratDTO dto);  // charge l'existant, recopie, save
+
+    void deleteById(Long id);                    // ResourceNotFoundException si absent
 }

@@ -1,17 +1,25 @@
 package tn.esprit.tpautoloc.service;
 
 import java.util.List;
-import tn.esprit.tpautoloc.domain.Employe;
+import tn.esprit.tpautoloc.web.dto.EmployeDTO;
 
 public interface IEmployeService {
 
-    Employe create(Employe employe);          // refuse un id non null
+    EmployeDTO create(EmployeDTO dto);           // refuse un id non null
 
-    Employe findById(Long id);                // ResourceNotFoundException si absent
+    EmployeDTO findById(Long id);                // ResourceNotFoundException si absent
 
-    List<Employe> findAll();
+    List<EmployeDTO> findAll();
 
-    Employe update(Long id, Employe employe); // charge l'existant, recopie, save
+    EmployeDTO update(Long id, EmployeDTO dto);  // charge l'existant, recopie, save
 
-    void deleteById(Long id);                 // ResourceNotFoundException si absent
+    void deleteById(Long id);                    // ResourceNotFoundException si absent
+
+    /** Affecte l'employé à l'agence donnée.
+     *  Lève ResourceNotFoundException si l'un des deux est introuvable. */
+    void affecterEmployeAAgence(Long employeId, Long agenceId);
+
+    /** Désaffecte l'employé de son agence courante.
+     *  Lève ResourceNotFoundException si l'employé est introuvable. */
+    void desaffecterEmployeDeAgence(Long employeId);
 }

@@ -3,50 +3,60 @@ package tn.esprit.tpautoloc.service.impl;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.tpautoloc.domain.Contrat;
 import tn.esprit.tpautoloc.exception.ResourceNotFoundException;
 import tn.esprit.tpautoloc.repository.IContratRepository;
 import tn.esprit.tpautoloc.service.IContratService;
+import tn.esprit.tpautoloc.web.dto.ContratDTO;
+import tn.esprit.tpautoloc.web.mapper.ContratMapper;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class ContratServiceImpl implements IContratService {
 
     private final IContratRepository contratRepository;
+    private final ContratMapper      contratMapper;
 
     @Override
-    public Contrat create(Contrat contrat) {
-        if (contrat.getIdContrat() != null) {
-            throw new IllegalArgumentException(
-                    "Un nouveau contrat ne doit pas avoir d'identifiant");
+    public ContratDTO create(ContratDTO dto) {
+        if (dto.getId() != null) {
+            throw new IllegalArgumentException("Un nouveau contrat ne doit pas avoir d'identifiant");
         }
-        valider(contrat);
-        if (contrat.getPaiements() != null) {
-            contrat.getPaiements().forEach(p -> p.setContrat(contrat));
-        }
-        return contratRepository.save(contrat);
+        valider(dto);
+        Contrat contrat = contratMapper.toEntity(dto);
+        // propagation bidirectionnelle dans les paiements (géré via orphanRemoval/cascade)
+        Contrat saved = contratRepository.save(contrat);
+        return contratMapper.toDto(saved);
     }
 
     @Override
-    public Contrat findById(Long id) {
-        return contratRepository.findById(id)
+    @Transactional(readOnly = true)
+    public ContratDTO findById(Long id) {
+        return contratMapper.toDto(
+                contratRepository.findById(id)
+                        .orElseThrow(() -> new ResourceNotFoundException("Contrat", id)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ContratDTO> findAll() {
+        return contratRepository.findAll().stream()
+                .map(contratMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    public ContratDTO update(Long id, ContratDTO dto) {
+        Contrat existant = contratRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Contrat", id));
-    }
-
-    @Override
-    public List<Contrat> findAll() {
-        return contratRepository.findAll();
-    }
-
-    @Override
-    public Contrat update(Long id, Contrat contrat) {
-        Contrat existant = findById(id);
-        valider(contrat);
-        existant.setDateSignature(contrat.getDateSignature());
-        existant.setMontantTotal(contrat.getMontantTotal());
-        existant.setValide(contrat.isValide());
+        valider(dto);
+        existant.setDateSignature(dto.getDateSignature());
+        existant.setMontantTotal(dto.getMontantTotal());
+        existant.setValide(dto.isValide());
         // on ne touche ni à idContrat, ni à reservation, ni à la collection paiements
-        return contratRepository.save(existant);
+        return contratMapper.toDto(contratRepository.save(existant));
     }
 
     @Override
@@ -57,8 +67,8 @@ public class ContratServiceImpl implements IContratService {
         contratRepository.deleteById(id);
     }
 
-    private void valider(Contrat contrat) {
-        if (contrat.getMontantTotal() != null && contrat.getMontantTotal().signum() < 0) {
+    private void valider(ContratDTO dto) {
+        if (dto.getMontantTotal() != null && dto.getMontantTotal().signum() < 0) {
             throw new IllegalArgumentException("Le montant total ne peut pas être négatif");
         }
     }

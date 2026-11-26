@@ -1,17 +1,17 @@
 package tn.esprit.tpautoloc.service;
 
 import java.util.List;
-import tn.esprit.tpautoloc.domain.Agence;
+import tn.esprit.tpautoloc.web.dto.AgenceDTO;
 
 public interface IAgenceService {
 
-    Agence create(Agence agence);      // refuse un id non null
+    AgenceDTO create(AgenceDTO dto);           // refuse un id non null
 
-    Agence findById(Long id);          // ResourceNotFoundException si absent
+    AgenceDTO findById(Long id);               // ResourceNotFoundException si absent
 
-    List<Agence> findAll();
+    List<AgenceDTO> findAll();
 
-    Agence update(Long id, Agence agence);   // charge l'existant, recopie, save
+    AgenceDTO update(Long id, AgenceDTO dto);  // charge l'existant, recopie, save
 
-    void deleteById(Long id);          // ResourceNotFoundException si absent
+    void deleteById(Long id);                  // ResourceNotFoundException si absent
 }

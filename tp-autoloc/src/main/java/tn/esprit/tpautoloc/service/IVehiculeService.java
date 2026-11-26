@@ -1,17 +1,25 @@
 package tn.esprit.tpautoloc.service;
 
 import java.util.List;
-import tn.esprit.tpautoloc.domain.Vehicule;
+import tn.esprit.tpautoloc.web.dto.VehiculeDTO;
 
 public interface IVehiculeService {
 
-    Vehicule create(Vehicule vehicule);          // refuse un id non null
+    VehiculeDTO create(VehiculeDTO dto);           // refuse un id non null
 
-    Vehicule findById(Long id);                  // ResourceNotFoundException si absent
+    VehiculeDTO findById(Long id);                 // ResourceNotFoundException si absent
 
-    List<Vehicule> findAll();
+    List<VehiculeDTO> findAll();
 
-    Vehicule update(Long id, Vehicule vehicule); // charge l'existant, recopie, save
+    VehiculeDTO update(Long id, VehiculeDTO dto);  // charge l'existant, recopie, save
 
-    void deleteById(Long id);                    // ResourceNotFoundException si absent
+    void deleteById(Long id);                      // ResourceNotFoundException si absent
+
+    /** Affecte le véhicule à l'agence donnée.
+     *  Lève ResourceNotFoundException si l'un des deux est introuvable. */
+    void affecterVehiculeAAgence(Long vehiculeId, Long agenceId);
+
+    /** Désaffecte le véhicule de son agence courante.
+     *  Lève ResourceNotFoundException si le véhicule est introuvable. */
+    void desaffecterVehiculeDeAgence(Long vehiculeId);
 }

@@ -5,11 +5,16 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.tpautoloc.domain.Reservation;
 import tn.esprit.tpautoloc.service.IReservationService;
+import tn.esprit.tpautoloc.web.dto.ReservationRequestDTO;
+import tn.esprit.tpautoloc.web.dto.ReservationResponseDTO;
+import tn.esprit.tpautoloc.web.validator.ReservationRequestValidator;
 
 import java.util.List;
 
@@ -19,13 +24,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ReservationController {
 
-    private final IReservationService reservationService;
+    private final IReservationService          reservationService;
+    private final ReservationRequestValidator  reservationRequestValidator;
 
     @Operation(summary = "Lister toutes les réservations")
     @ApiResponse(responseCode = "200", description = "Liste des réservations récupérée avec succès")
     @GetMapping
-    public List<Reservation> findAll() {
-        return reservationService.findAll();
+    public ResponseEntity<List<ReservationResponseDTO>> findAll() {
+        return ResponseEntity.ok(reservationService.findAll());
     }
 
     @Operation(summary = "Consulter une réservation par son identifiant")
@@ -34,31 +40,57 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Réservation introuvable")
     })
     @GetMapping("/{id}")
-    public Reservation findById(@Parameter(description = "Identifiant de la réservation") @PathVariable Long id) {
-        return reservationService.findById(id);
+    public ResponseEntity<ReservationResponseDTO> findById(
+            @Parameter(description = "Identifiant de la réservation") @PathVariable Long id) {
+        return ResponseEntity.ok(reservationService.findById(id));
     }
 
     @Operation(summary = "Créer une nouvelle réservation")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Réservation créée avec succès"),
-            @ApiResponse(responseCode = "400", description = "Données invalides (ex: date de fin antérieure à la date de début)")
+            @ApiResponse(responseCode = "400", description = "Données invalides"),
+            @ApiResponse(responseCode = "404", description = "Client ou véhicule introuvable")
     })
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public Reservation create(@RequestBody Reservation reservation) {
-        return reservationService.create(reservation);
+    public ResponseEntity<?> create(
+            @Valid @RequestBody ReservationRequestDTO dto,
+            BindingResult result) {
+
+        // Validation inter-champs : cohérence des dates
+        reservationRequestValidator.validate(dto, result);
+
+        if (result.hasErrors()) {
+            List<String> messages = result.getFieldErrors().stream()
+                    .map(err -> err.getField() + " : " + err.getDefaultMessage())
+                    .toList();
+            return ResponseEntity.badRequest().body(messages);
+        }
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(reservationService.create(dto));
     }
 
     @Operation(summary = "Mettre à jour une réservation existante")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Réservation mise à jour avec succès"),
             @ApiResponse(responseCode = "400", description = "Données invalides"),
-            @ApiResponse(responseCode = "404", description = "Réservation introuvable")
+            @ApiResponse(responseCode = "404", description = "Réservation, client ou véhicule introuvable")
     })
     @PutMapping("/{id}")
-    public Reservation update(@Parameter(description = "Identifiant de la réservation") @PathVariable Long id,
-                              @RequestBody Reservation reservation) {
-        return reservationService.update(id, reservation);
+    public ResponseEntity<?> update(
+            @Parameter(description = "Identifiant de la réservation") @PathVariable Long id,
+            @Valid @RequestBody ReservationRequestDTO dto,
+            BindingResult result) {
+
+        reservationRequestValidator.validate(dto, result);
+
+        if (result.hasErrors()) {
+            List<String> messages = result.getFieldErrors().stream()
+                    .map(err -> err.getField() + " : " + err.getDefaultMessage())
+                    .toList();
+            return ResponseEntity.badRequest().body(messages);
+        }
+
+        return ResponseEntity.ok(reservationService.update(id, dto));
     }
 
     @Operation(summary = "Supprimer une réservation")
@@ -68,7 +100,8 @@ public class ReservationController {
     })
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteById(@Parameter(description = "Identifiant de la réservation") @PathVariable Long id) {
+    public void deleteById(
+            @Parameter(description = "Identifiant de la réservation") @PathVariable Long id) {
         reservationService.deleteById(id);
     }
 }

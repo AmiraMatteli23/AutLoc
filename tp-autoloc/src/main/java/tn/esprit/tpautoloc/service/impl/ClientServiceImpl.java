@@ -1,53 +1,63 @@
 package tn.esprit.tpautoloc.service.impl;
 
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.tpautoloc.domain.Client;
 import tn.esprit.tpautoloc.exception.ResourceNotFoundException;
 import tn.esprit.tpautoloc.repository.IClientRepository;
 import tn.esprit.tpautoloc.service.IClientService;
-
-import java.util.List;
+import tn.esprit.tpautoloc.web.dto.ClientDTO;
+import tn.esprit.tpautoloc.web.mapper.ClientMapper;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class ClientServiceImpl implements IClientService {
 
     private final IClientRepository clientRepository;
+    private final ClientMapper      clientMapper;
 
     @Override
-    public Client create(Client client) {
-        if (client.getIdClient() != null) {
-            throw new IllegalArgumentException(
-                    "Un nouveau client ne doit pas avoir d'identifiant");
+    public ClientDTO create(ClientDTO dto) {
+        if (dto.getId() != null) {
+            throw new IllegalArgumentException("Un nouveau client ne doit pas avoir d'identifiant");
         }
-        valider(client);
-        return clientRepository.save(client);
+        valider(dto);
+        Client saved = clientRepository.save(clientMapper.toEntity(dto));
+        return clientMapper.toDto(saved);
     }
 
     @Override
-    public Client findById(Long id) {
-        return clientRepository.findById(id)
+    @Transactional(readOnly = true)
+    public ClientDTO findById(Long id) {
+        return clientMapper.toDto(
+                clientRepository.findById(id)
+                        .orElseThrow(() -> new ResourceNotFoundException("Client", id)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ClientDTO> findAll() {
+        return clientRepository.findAll().stream()
+                .map(clientMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    public ClientDTO update(Long id, ClientDTO dto) {
+        Client existant = clientRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Client", id));
-    }
-
-    @Override
-    public List<Client> findAll() {
-        return clientRepository.findAll();
-    }
-
-    @Override
-    public Client update(Long id, Client client) {
-        Client existant = findById(id);
-        valider(client);
-        existant.setNom(client.getNom());
-        existant.setPrenom(client.getPrenom());
-        existant.setEmail(client.getEmail());
-        existant.setTelephone(client.getTelephone());
-        existant.setNumPermis(client.getNumPermis());
-        existant.setDateInscription(client.getDateInscription());
+        valider(dto);
+        existant.setNom(dto.getNom());
+        existant.setPrenom(dto.getPrenom());
+        existant.setEmail(dto.getEmail());
+        existant.setTelephone(dto.getTelephone());
+        existant.setNumPermis(dto.getNumPermis());
+        existant.setDateInscription(dto.getDateInscription());
         // on ne touche ni à idClient, ni à la collection reservations
-        return clientRepository.save(existant);
+        return clientMapper.toDto(clientRepository.save(existant));
     }
 
     @Override
@@ -58,9 +68,9 @@ public class ClientServiceImpl implements IClientService {
         clientRepository.deleteById(id);
     }
 
-    private void valider(Client client) {
-        if (client.getNom() == null || client.getNom().isBlank()
-                || client.getEmail() == null || client.getEmail().isBlank()) {
+    private void valider(ClientDTO dto) {
+        if (dto.getNom() == null || dto.getNom().isBlank()
+                || dto.getEmail() == null || dto.getEmail().isBlank()) {
             throw new IllegalArgumentException("Le nom et l'e-mail du client sont obligatoires");
         }
     }
